@@ -1,22 +1,21 @@
 {
-    "name": "jovian/venusian-avkit",
-    "description": "A media player for Venusian on AVFoundation and AVKit: an AVPlayer shown in an AVPlayerView, through ext-avkit.",
-    "version": "0.11.4",
+    "name": "jovian/topside-avkit",
+    "description": "AVFoundation sound and video playback for Venusian Topside (A VenusianPHP Framework)",
+    "version": "0.11.6",
     "type": "library",
     "keywords": [
         "framework",
         "venusian",
+        "topside",
         "media",
         "video",
-        "avkit",
-        "avfoundation",
-        "macos"
+        "avkit"
     ],
     "license": "MIT",
-    "homepage": "https://venusian.projectsaturnstudios.com/ecosystem/jovian/venusian-avkit/0.11.x",
+    "homepage": "https://venusian.projectsaturnstudios.com/ecosystem/jovian/topside-avkit/0.11.x",
     "support": {
-        "issues": "https://github.com/jovian-packages/venusian-avkit/issues",
-        "source": "https://github.com/jovian-packages/venusian-avkit"
+        "issues": "https://github.com/jovian-packages/topside-avkit/issues",
+        "source": "https://github.com/jovian-packages/topside-avkit"
     },
     "authors": [
         {
@@ -27,14 +26,21 @@
     "require": {
         "php": "~8.4.27||^8.5.12",
         "ext-appkit": "^0.11.3",
-        "ext-avkit": "^0.11.4"
+        "ext-avkit": "^0.11.4",
+        "venusian-surface/contracts": "^0.11.6",
+        "venusian-surface/media": "^0.11.6",
+        "venusian-voyager/contracts": "^0.11.2",
+        "venusian-voyager/nuts-and-bolts": "^0.11.2"
     },
     "require-dev": {
-        "pestphp/pest": "^4"
+        "ext-posi": "^0.11.0",
+        "pestphp/pest": "^4",
+        "venusian/framework": "^0.11.2",
+        "venusian/topside": "^0.11.6"
     },
     "autoload": {
         "psr-4": {
-            "Jovian\\Media\\Avkit\\": "src/"
+            "Jovian\\Media\\AVKit\\": "src/"
         }
     },
     "config": {
@@ -46,6 +52,11 @@
     "extra": {
         "branch-alias": {
             "dev-main": "0.11.x-dev"
+        },
+        "venusian": {
+            "providers": [
+                "Jovian\\Media\\AVKit\\Providers\\AVKitServiceProvider"
+            ]
         }
     },
     "minimum-stability": "dev",
