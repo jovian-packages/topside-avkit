@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Check the development branch result
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       actions: read
     outputs:
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [blacksmith-6vcpu-macos-15, blacksmith-6vcpu-macos-26]
         php: ['8.4', '8.5', '8.6']
         ts: [nts, zts]
 
