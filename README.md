@@ -5,7 +5,7 @@ AVFoundation for Venusian Topside: a media player. It plays a file or an address
 ## Requirements
 
 - macOS, PHP 8.4.27+ or 8.5.12+
-- ext-avkit 0.11.4 and ext-appkit 0.11.3
+- ext-avkit 0.12.0 and ext-appkit 0.12.0
 
 ## Install
 

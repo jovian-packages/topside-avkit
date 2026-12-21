@@ -3,22 +3,23 @@ name: tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   tests:
-    # AVFoundation and AVKit are macOS only.
-    runs-on: macos-15
+    runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        os: [macos-15, macos-26]
+        php: ['8.4', '8.5', '8.6']
         ts: [nts, zts]
 
-    name: PHP ${{ matrix.php }} ${{ matrix.ts == 'zts' && 'ZTS' || 'NTS' }}
+    name: PHP ${{ matrix.php }} ${{ matrix.ts == 'zts' && 'ZTS' || 'NTS' }} on ${{ matrix.os == 'macos-15' && 'Sequoia' || 'Tahoe' }}
 
     steps:
       - uses: actions/checkout@v5
@@ -31,31 +32,41 @@ jobs:
           coverage: none
         env:
           phpts: ${{ matrix.ts == 'zts' && 'ts' || 'nts' }}
+          # the newest patch of the line, never a cached older build
+          update: true
 
-      - name: Refuse a PHP of the wrong thread safety
+      - name: Verify PHP version and thread safety
         env:
+          PHP_SERIES: ${{ matrix.php }}
           PHP_ZTS: ${{ matrix.ts == 'zts' && '1' || '0' }}
         run: |
-          php -r 'if ((int) PHP_ZTS !== (int) getenv("PHP_ZTS")) { fwrite(STDERR, "PHP ".PHP_VERSION." is ".(PHP_ZTS ? "ZTS" : "NTS").", the cell asked for the other".PHP_EOL); exit(1); }
+          php -r 'if (PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION !== getenv("PHP_SERIES")) {
+              fwrite(STDERR, "Expected PHP ".getenv("PHP_SERIES").", got ".PHP_VERSION.PHP_EOL);
+              exit(1);
+            }
+            if ((int) PHP_ZTS !== (int) getenv("PHP_ZTS")) { fwrite(STDERR, "PHP ".PHP_VERSION." is ".(PHP_ZTS ? "ZTS" : "NTS").", the cell asked for the other".PHP_EOL); exit(1); }
             echo "PHP ", PHP_VERSION, PHP_ZTS ? " ZTS" : " NTS", PHP_EOL;'
 
-      # ext-avkit compiles against the headers ext-appkit installs, so appkit is installed
-      # (make install), then avkit built; both load from their build paths.
-      - name: Build ext-appkit and ext-avkit
+      # The player uses AppKit and AVKit. The tests read the decoded pixels with posi.
+      - name: Build ext-posi, ext-appkit and ext-avkit
         run: |
-          # Homebrew's PHP 8.5 has its scan directory compiled in but not created.
+          # Homebrew's PHP 8.5 and 8.6 have their scan directory compiled in but not created.
           scan_dir="$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"
           mkdir -p "$scan_dir"
-          for ext in appkit avkit; do
-            git clone --depth 1 --branch 0.11.x "https://github.com/php-io-extensions/$ext.git" "../ext-$ext"
+          for ext in posi appkit avkit; do
+            git clone --depth 1 --branch 0.12.x "https://github.com/php-io-extensions/$ext.git" "../ext-$ext"
             (cd "../ext-$ext" && phpize && ./configure "--enable-$ext" && make -j"$(sysctl -n hw.ncpu)")
-            if [ "$ext" = appkit ]; then (cd "../ext-$ext" && sudo make install-headers); fi
             echo "extension=$(cd "../ext-$ext" && pwd)/modules/$ext.so" > "$scan_dir/30-$ext.ini"
             php --ri "$ext" | head -3
           done
 
+      - name: Verify native extensions
+        run: |
+          php -r '$missing = array_diff(["appkit", "avkit", "posi"], get_loaded_extensions());
+            if ($missing) { fwrite(STDERR, "Missing extensions: ".implode(", ", $missing).PHP_EOL); exit(1); }'
+
       - name: Install Composer dependencies
         run: composer update --prefer-stable --no-interaction --no-progress
 
-      - name: Execute tests
-        run: php -d memory_limit=128M vendor/bin/pest
+      - name: Run the playback suite
+        run: php -d memory_limit=128M vendor/bin/pest --ci
